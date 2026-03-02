@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS INSTALLER v3.0</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00f5ff;
+    --pink: #ff006e;
+    --green: #00ff88;
+    --dark: #020b14;
+    --card: rgba(0,245,255,0.05);
+    --border: rgba(0,245,255,0.2);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--dark);
+    color: #c0e8ff;
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,245,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,245,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    animation: gridMove 20s linear infinite;
+    pointer-events: none;
+    z-index: 0;
+  }
+  @keyframes gridMove { from{background-position:0 0} to{background-position:40px 40px} }
+
+  /* Scanlines */
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.15) 2px, rgba(0,0,0,0.15) 4px);
+    pointer-events: none; z-index: 1;
+  }
+
+  .container {
+    position: relative; z-index: 2;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 50px;
+  }
+
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(28px, 6vw, 52px);
+    font-weight: 900;
+    letter-spacing: 8px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px var(--cyan), 0 0 60px rgba(0,245,255,0.4);
+    animation: flicker 4s infinite;
+  }
+  @keyframes flicker {
+    0%,95%,100%{opacity:1} 96%{opacity:0.7} 97%{opacity:1} 98%{opacity:0.6} 99%{opacity:1}
+  }
+
+  .sub {
+    font-size: 11px;
+    letter-spacing: 6px;
+    color: rgba(0,245,255,0.5);
+    margin-top: 8px;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    margin: 20px 0;
+  }
+
+  /* SELECTION SCREEN */
+  #selectionScreen { display: block; }
+
+  .instruction {
+    text-align: center;
+    font-size: 13px;
+    letter-spacing: 4px;
+    color: rgba(0,245,255,0.6);
+    margin-bottom: 40px;
+    text-transform: uppercase;
+  }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .game-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  }
+  .game-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,245,255,0.1), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .game-card:hover { border-color: var(--cyan); transform: translateY(-4px); box-shadow: 0 10px 40px rgba(0,245,255,0.2); }
+  .game-card:hover::before { opacity: 1; }
+
+  .game-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(0,245,255,0.5));
+  }
+
+  .game-name {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-transform: uppercase;
+  }
+
+  .game-size {
+    font-size: 11px;
+    color: rgba(0,245,255,0.4);
+    margin-top: 8px;
+    letter-spacing: 2px;
+  }
+
+  .game-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--green);
+    color: #000;
+    font-size: 9px;
+    font-weight: 700;
+    padding: 3px 7px;
+    letter-spacing: 2px;
+  }
+
+  /* INSTALL SCREEN */
+  #installScreen { display: none; }
+
+  .install-panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    padding: 40px;
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+  }
+
+  .install-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px rgba(0,245,255,0.5);
+    margin-bottom: 6px;
+  }
+
+  .path-box {
+    background: rgba(0,0,0,0.5);
+    border: 1px solid rgba(0,245,255,0.15);
+    border-left: 3px solid var(--cyan);
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--green);
+    letter-spacing: 1px;
+    margin: 20px 0;
+    word-break: break-all;
+  }
+
+  .path-label {
+    font-size: 10px;
+    color: rgba(0,245,255,0.4);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .info-item {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(0,245,255,0.1);
+    padding: 12px;
+  }
+
+  .info-label { font-size: 10px; color: rgba(0,245,255,0.4); letter-spacing: 3px; }
+  .info-value { font-size: 14px; color: #fff; margin-top: 4px; }
+
+  /* Progress bar */
+  .progress-section { margin: 30px 0; }
+
+  .progress-header {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: rgba(0,245,255,0.6);
+    margin-bottom: 10px; letter-spacing: 2px;
+  }
+
+  .progress-track {
+    height: 24px;
+    background: rgba(0,0,0,0.5);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, rgba(0,245,255,0.6), var(--cyan));
+    transition: width 0.5s ease;
+    position: relative;
+    box-shadow: 0 0 20px rgba(0,245,255,0.5);
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute; top: 0; right: 0; bottom: 0; width: 4px;
+    background: #fff;
+    box-shadow: 0 0 10px #fff;
+    animation: pulse 0.5s infinite alternate;
+  }
+  @keyframes pulse { from{opacity:0.5} to{opacity:1} }
+
+  .progress-stripes {
+    position: absolute; inset: 0;
+    background: repeating-linear-gradient(45deg, transparent, transparent 10px, rgba(0,0,0,0.15) 10px, rgba(0,0,0,0.15) 20px);
+    animation: stripesMove 1s linear infinite;
+  }
+  @keyframes stripesMove { from{background-position:0 0} to{background-position:28px 0} }
+
+  .mb-display {
+    text-align: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 28px;
+    color: var(--cyan);
+    text-shadow: 0 0 20px rgba(0,245,255,0.6);
+    margin: 16px 0;
+    letter-spacing: 2px;
+  }
+
+  .status-log {
+    background: rgba(0,0,0,0.6);
+    border: 1px solid rgba(0,245,255,0.1);
+    padding: 16px;
+    height: 120px;
+    overflow-y: auto;
+    font-size: 11px;
+    color: rgba(0,245,255,0.6);
+    line-height: 1.8;
+  }
+  .status-log::-webkit-scrollbar { width: 4px; }
+  .status-log::-webkit-scrollbar-thumb { background: var(--cyan); }
+
+  .log-line { animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateX(-10px)} to{opacity:1;transform:translateX(0)} }
+
+  /* ERROR SCREEN */
+  #errorScreen { display: none; }
+
+  .error-panel {
+    text-align: center;
+    padding: 60px 40px;
+    background: rgba(255,0,110,0.05);
+    border: 1px solid rgba(255,0,110,0.3);
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px));
+    animation: errorPulse 2s infinite;
+  }
+  @keyframes errorPulse {
+    0%,100%{box-shadow:0 0 20px rgba(255,0,110,0.2)} 50%{box-shadow:0 0 60px rgba(255,0,110,0.4)}
+  }
+
+  .error-icon {
+    font-size: 72px;
+    display: block;
+    margin-bottom: 24px;
+    animation: shake 0.5s infinite;
+    filter: drop-shadow(0 0 20px rgba(255,0,110,0.8));
+  }
+  @keyframes shake {
+    0%,100%{transform:translateX(0)} 25%{transform:translateX(-4px)} 75%{transform:translateX(4px)}
+  }
+
+  .error-code {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    color: var(--pink);
+    letter-spacing: 4px;
+    margin-bottom: 12px;
+  }
+
+  .error-msg {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(18px, 4vw, 28px);
+    font-weight: 900;
+    color: var(--pink);
+    text-shadow: 0 0 30px var(--pink);
+    letter-spacing: 3px;
+    line-height: 1.4;
+    margin-bottom: 24px;
+  }
+
+  .error-sub {
+    font-size: 12px;
+    color: rgba(255,0,110,0.6);
+    letter-spacing: 3px;
+    margin-bottom: 40px;
+  }
+
+  .btn-retry {
+    background: transparent;
+    border: 1px solid var(--pink);
+    color: var(--pink);
+    padding: 14px 40px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    letter-spacing: 4px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.3s;
+    clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  }
+  .btn-retry:hover { background: rgba(255,0,110,0.15); box-shadow: 0 0 30px rgba(255,0,110,0.3); }
+
+  /* Corner decorations */
+  .corner-deco {
+    position: fixed;
+    width: 80px; height: 80px;
+    pointer-events: none; z-index: 10;
+  }
+  .corner-deco.tl { top:20px; left:20px; border-top:2px solid var(--cyan); border-left:2px solid var(--cyan); }
+  .corner-deco.tr { top:20px; right:20px; border-top:2px solid var(--cyan); border-right:2px solid var(--cyan); }
+  .corner-deco.bl { bottom:20px; left:20px; border-bottom:2px solid var(--cyan); border-left:2px solid var(--cyan); }
+  .corner-deco.br { bottom:20px; right:20px; border-bottom:2px solid var(--cyan); border-right:2px solid var(--cyan); }
+
+  .sys-time {
+    position: fixed; top: 28px; right: 110px;
+    font-size: 11px; color: rgba(0,245,255,0.4);
+    letter-spacing: 2px; z-index: 10;
+  }
+</style>
+</head>
+<body>
+
+<div class="corner-deco tl"></div>
+<div class="corner-deco tr"></div>
+<div class="corner-deco bl"></div>
+<div class="corner-deco br"></div>
+<div class="sys-time" id="sysTime"></div>
+
+<div class="container">
+  <div class="header">
+    <div class="logo">◈ NEXUS INSTALLER</div>
+    <div class="sub">SISTEMA DE INSTALACIÓN AVANZADA · v3.0.7</div>
+    <div class="divider"></div>
+  </div>
+
+  <!-- SELECTION SCREEN -->
+  <div id="selectionScreen">
+    <div class="instruction">▸ SELECCIONA EL JUEGO A INSTALAR ◂</div>
+    <div class="games-grid">
+
+      <div class="game-card" onclick="selectGame('roblox')">
+        <div class="game-badge">DISPONIBLE</div>
+        <span class="game-icon">🧱</span>
+        <div class="game-name">ROBLOX</div>
+        <div class="game-size">556 MB · v2.619</div>
+      </div>
+
+      <div class="game-card" onclick="selectGame('freefire')">
+        <div class="game-badge">DISPONIBLE</div>
+        <span class="game-icon">🔥</span>
+        <div class="game-name">FREE FIRE</div>
+        <div class="game-size">499 MB · v1.94.1</div>
+      </div>
+
+      <div class="game-card" onclick="selectGame('gtasa')">
+        <div class="game-badge">DISPONIBLE</div>
+        <span class="game-icon">🚗</span>
+        <div class="game-name">GTA SAN ANDREAS</div>
+        <div class="game-size">3.6 GB · v2.11.32</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- INSTALL SCREEN -->
+  <div id="installScreen">
+    <div class="install-panel">
+      <div class="install-title" id="installTitle">FREE FIRE</div>
+      <div style="font-size:11px;color:rgba(0,245,255,0.4);letter-spacing:3px;">INICIALIZANDO PROCESO DE INSTALACIÓN...</div>
+
+      <div class="path-box">
+        <div class="path-label">📁 DIRECTORIO DE INSTALACIÓN</div>
+        <div id="installPath">Detectando ruta...</div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-item">
+          <div class="info-label">TAMAÑO TOTAL</div>
+          <div class="info-value" id="totalSize">499 MB</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">VELOCIDAD</div>
+          <div class="info-value" id="speedDisplay">-- MB/s</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">TIEMPO RESTANTE</div>
+          <div class="info-value" id="timeLeft">--:--</div>
+        </div>
+        <div class="info-item">
+          <div class="info-label">ESTADO</div>
+          <div class="info-value" id="statusText" style="color:var(--green)">ACTIVO</div>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-header">
+          <span>PROGRESO DE DESCARGA</span>
+          <span id="pctDisplay">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-stripes"></div>
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="mb-display">
+          <span id="mbDone">0</span> MB / <span id="mbTotal">499</span> MB
+        </div>
+      </div>
+
+      <div class="status-log" id="statusLog"></div>
+    </div>
+  </div>
+
+  <!-- ERROR SCREEN -->
+  <div id="errorScreen">
+    <div class="error-panel">
+      <span class="error-icon">⚠</span>
+      <div class="error-code">ERROR CODE: 0x8F34_MOBILE_UNSUPPORTED</div>
+      <div class="error-msg">ERROR, NO DISPONIBLE<br>EN TELÉFONO</div>
+      <div class="error-sub">ESTE JUEGO REQUIERE PLATAFORMA PC · WINDOWS 10/11 ÚNICAMENTE</div>
+      <button class="btn-retry" onclick="resetAll()">◄ VOLVER AL MENÚ</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Clock
+  function updateTime() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2,'0');
+    const m = String(now.getMinutes()).padStart(2,'0');
+    const s = String(now.getSeconds()).padStart(2,'0');
+    document.getElementById('sysTime').textContent = `SYS ${h}:${m}:${s}`;
+  }
+  setInterval(updateTime, 1000); updateTime();
+
+  // Fake path
+  const fakePath = "C:\\Users\\Usuario\\AppData\\Local\\Nexus\\Games\\FreeFire\\v1.94.1\\bin\\install";
+
+  const logMessages = [
+    "► Verificando integridad del sistema...",
+    "► Conexión establecida con servidor CDN-MX-04...",
+    "► Autenticando licencia de usuario...",
+    "► Descomprimiendo archivos del núcleo...",
+    "► Instalando motor gráfico Frostbite 2.4...",
+    "► Configurando DirectX 12 Ultimate...",
+    "► Descargando assets de texturas HD...",
+    "► Instalando librerias de audio AAC...",
+    "► Verificando dependencias del sistema...",
+    "► Configurando permisos de escritura...",
+    "► Descargando parches de seguridad...",
+    "► Optimizando caché local...",
+    "► Sincronizando datos de servidor...",
+    "► Instalando módulo anti-cheat...",
+    "► Procesando shaders del entorno...",
+    "► Configurando resolución de pantalla...",
+    "► Descargando mapas de batalla...",
+    "► Instalando actualizaciones pendientes...",
+    "► Finalizando proceso de instalación...",
+    "► Verificación final de archivos..."
+  ];
+
+  function selectGame(game) {
+    if (game !== 'freefire') {
+      // Other games just show a generic unavailable
+      alert('⚠ Servidor temporalmente fuera de línea. Intenta más tarde.');
+      return;
+    }
+
+    document.getElementById('selectionScreen').style.display = 'none';
+    document.getElementById('installScreen').style.display = 'block';
+    document.getElementById('installPath').textContent = fakePath;
+
+    startInstall();
+  }
+
+  function startInstall() {
+    const totalMB = 499;
+    const totalTime = 120000; // 2 minutes
+    const startTime = Date.now();
+    let logIndex = 0;
+    const logEl = document.getElementById('statusLog');
+
+    function addLog(msg) {
+      const div = document.createElement('div');
+      div.className = 'log-line';
+      const ts = new Date().toLocaleTimeString('es-ES', {hour12:false});
+      div.textContent = `[${ts}] ${msg}`;
+      logEl.appendChild(div);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    addLog("► Iniciando instalación de FREE FIRE...");
+    addLog(`► Ruta destino: ${fakePath}`);
+
+    const interval = setInterval(() => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / totalTime, 1);
+      const mbDone = Math.floor(progress * totalMB);
+      const pct = Math.floor(progress * 100);
+
+      // Slight speed variance
+      const speed = (2.8 + Math.random() * 1.8).toFixed(1);
+      const remaining = totalTime - elapsed;
+      const secLeft = Math.max(0, Math.floor(remaining / 1000));
+      const minStr = String(Math.floor(secLeft/60)).padStart(2,'0');
+      const secStr = String(secLeft % 60).padStart(2,'0');
+
+      document.getElementById('progressFill').style.width = pct + '%';
+      document.getElementById('pctDisplay').textContent = pct + '%';
+      document.getElementById('mbDone').textContent = mbDone;
+      document.getElementById('speedDisplay').textContent = speed + ' MB/s';
+      document.getElementById('timeLeft').textContent = `${minStr}:${secStr}`;
+
+      // Add log messages periodically
+      if (logIndex < logMessages.length && Math.floor(progress * logMessages.length) > logIndex) {
+        addLog(logMessages[logIndex]);
+        logIndex++;
+      }
+
+      if (progress >= 1) {
+        clearInterval(interval);
+        document.getElementById('statusText').textContent = 'COMPLETADO';
+        document.getElementById('statusText').style.color = '#00ff88';
+        document.getElementById('mbDone').textContent = totalMB;
+        addLog("► Instalación completada. Verificando compatibilidad...");
+
+        setTimeout(() => {
+          addLog("✕ ERROR: Plataforma no compatible detectada (MOBILE)");
+          document.getElementById('installScreen').style.display = 'none';
+          document.getElementById('errorScreen').style.display = 'block';
+        }, 2000);
+      }
+    }, 500);
+  }
+
+  function resetAll() {
+    document.getElementById('errorScreen').style.display = 'none';
+    document.getElementById('installScreen').style.display = 'none';
+    document.getElementById('selectionScreen').style.display = 'block';
+    document.getElementById('progressFill').style.width = '0%';
+    document.getElementById('pctDisplay').textContent = '0%';
+    document.getElementById('mbDone').textContent = '0';
+    document.getElementById('statusLog').innerHTML = '';
+    document.getElementById('statusText').textContent = 'ACTIVO';
+  }
+</script>
+</body>
+</html>
